@@ -3,19 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>專屬幸福照片刮刮樂</title>
+  <title>🎄 聖誕專屬照片刮刮樂｜華爸的數位魔法</title>
   <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
     :root {
-      --bg-cream: #FFFDF9;
+      --bg-snow: #FFFDF9;
       --card-bg: #FFFFFF;
-      --primary: #E87A90;
-      --primary-dark: #D16077;
-      --gold: #D4AF37;
-      --text-main: #4A3F3D;
-      --text-sub: #8C7B78;
-      --border-soft: #F3E6E3;
-      --shadow-warm: 0 10px 28px rgba(232, 122, 144, 0.14);
+      --xmas-red: #C83E4D;
+      --xmas-red-dark: #A62B39;
+      --xmas-green: #2E6F56;
+      --xmas-gold: #D4AF37;
+      --text-main: #3E3230;
+      --text-sub: #7D6D6A;
+      --border-soft: #F2E4E1;
+      --shadow-warm: 0 12px 30px rgba(166, 43, 57, 0.12);
     }
 
     * {
@@ -27,36 +28,80 @@
       margin: 0;
       padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
-      background-color: var(--bg-cream);
-      background-image: radial-gradient(#F8E5E8 1px, transparent 1px);
-      background-size: 20px 20px;
+      background-color: var(--bg-snow);
+      background-image:
+        radial-gradient(rgba(200, 62, 77, 0.08) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(46, 111, 86, 0.07) 1.5px, transparent 1.5px);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
       color: var(--text-main);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
+      overflow-x: hidden;
+    }
+
+    /* 飄雪背景畫布 */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* 刮開慶祝彩帶畫布 */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 99;
     }
 
     .app-container {
+      position: relative;
+      z-index: 1;
       width: 100%;
       max-width: 440px;
-      padding: 18px 16px 40px;
+      padding: 18px 16px 36px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
     }
 
     header {
       text-align: center;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: linear-gradient(135deg, #FFF3F4, #FFF8E7);
+      border: 1px solid #F3D6D9;
+      color: var(--xmas-red-dark);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
     }
 
     header h1 {
-      font-size: 1.35rem;
+      font-size: 1.38rem;
       margin: 0 0 6px;
       color: var(--text-main);
       letter-spacing: 0.5px;
     }
 
     header p {
-      font-size: 0.88rem;
+      font-size: 0.87rem;
       color: var(--text-sub);
       margin: 0;
     }
@@ -64,10 +109,10 @@
     /* 分頁切換列（製作者模式） */
     .tabs {
       display: flex;
-      background: #F7ECEE;
+      background: #F6EAEB;
       border-radius: 14px;
       padding: 4px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .tab-btn {
@@ -76,7 +121,7 @@
       background: transparent;
       padding: 10px 8px;
       border-radius: 11px;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 600;
       color: var(--text-sub);
       cursor: pointer;
@@ -85,7 +130,7 @@
 
     .tab-btn.active {
       background: #FFFFFF;
-      color: var(--primary-dark);
+      color: var(--xmas-red-dark);
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
     }
 
@@ -99,6 +144,18 @@
 
     .hidden {
       display: none !important;
+    }
+
+    /* 隱私保護提醒條 */
+    .privacy-banner {
+      background: #F4F9F6;
+      border: 1px solid #D5E8DE;
+      color: #2A5B47;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.79rem;
+      line-height: 1.45;
+      margin-bottom: 16px;
     }
 
     /* 表單元件 */
@@ -127,16 +184,16 @@
     }
 
     input[type="text"]:focus, textarea:focus {
-      border-color: var(--primary);
+      border-color: var(--xmas-red);
     }
 
     /* 圖片上傳框 */
     .upload-box {
-      border: 2px dashed #E8B8C2;
+      border: 2px dashed #E5B4BA;
       border-radius: 16px;
-      padding: 20px;
+      padding: 18px;
       text-align: center;
-      background: #FFF8F9;
+      background: #FFF9F9;
       cursor: pointer;
       position: relative;
       overflow: hidden;
@@ -144,44 +201,95 @@
 
     .upload-box img {
       max-width: 100%;
-      max-height: 220px;
+      max-height: 210px;
       border-radius: 12px;
       display: block;
-      margin: 0 auto 8px;
-      object-fit: cover;
+      margin: 0 auto 6px;
+      object-fit: contain;
     }
 
     .upload-hint {
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       color: var(--text-sub);
+      line-height: 1.45;
+    }
+
+    /* 內建聖誕插圖快速選擇 */
+    .preset-label {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      margin: 10px 0 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .preset-chip {
+      border: 1.5px solid var(--border-soft);
+      background: #FFFDFC;
+      border-radius: 12px;
+      padding: 8px 4px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-chip .emoji {
+      font-size: 1.35rem;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .preset-chip .name {
+      font-size: 0.72rem;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .preset-chip.selected {
+      border-color: var(--xmas-red);
+      background: #FFF3F4;
+      transform: translateY(-1px);
+    }
+
+    .preset-chip.selected .name {
+      color: var(--xmas-red-dark);
     }
 
     /* 塗層主題選擇 */
     .theme-options {
-      display: flex;
-      gap: 10px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
     }
 
     .theme-chip {
-      flex: 1;
       padding: 10px 6px;
       border-radius: 12px;
       border: 2px solid transparent;
       text-align: center;
       font-size: 0.84rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
-      color: #4A3F3D;
+      transition: transform 0.15s;
     }
 
     .theme-chip.selected {
       border-color: var(--text-main);
       transform: translateY(-1px);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
     }
 
-    .theme-gold { background: linear-gradient(135deg, #F3E5AB, #D4AF37); }
-    .theme-pink { background: linear-gradient(135deg, #FADADD, #F4A6B8); }
-    .theme-mint { background: linear-gradient(135deg, #D4F1E8, #88C9B9); }
+    .theme-xmas-red { background: linear-gradient(135deg, #D94E5A, #9E2432); color: #FFF8EB; }
+    .theme-xmas-night { background: linear-gradient(135deg, #3A5BA0, #1B2A4A); color: #F0F6FF; }
+    .theme-xmas-pine { background: linear-gradient(135deg, #3E8B6C, #1F5742); color: #F2FFF8; }
+    .theme-gold { background: linear-gradient(135deg, #F3E5AB, #D4AF37); color: #4A3F3D; }
 
     /* 按鈕樣式 */
     .btn {
@@ -209,9 +317,9 @@
     }
 
     .btn-primary {
-      background: linear-gradient(135deg, #F08DA1, #E06B82);
+      background: linear-gradient(135deg, #D94E5A, #B32B3A);
       color: #FFFFFF;
-      box-shadow: 0 6px 16px rgba(224, 107, 130, 0.28);
+      box-shadow: 0 6px 16px rgba(179, 43, 58, 0.28);
     }
 
     .btn-line {
@@ -221,16 +329,16 @@
     }
 
     .btn-secondary {
-      background: #F7ECEE;
-      color: var(--primary-dark);
+      background: #F6EAEB;
+      color: var(--xmas-red-dark);
       margin-top: 10px;
     }
 
     /* 刮刮樂舞台區域 */
     .sender-badge {
       display: inline-block;
-      background: #FFF0F3;
-      color: var(--primary-dark);
+      background: #FFF0F2;
+      color: var(--xmas-red-dark);
       padding: 6px 14px;
       border-radius: 999px;
       font-size: 0.85rem;
@@ -245,7 +353,7 @@
       border-radius: 18px;
       overflow: hidden;
       background: #FFF9FA;
-      border: 2px solid #F3DCE1;
+      border: 2px solid #F0D6DA;
       user-select: none;
       touch-action: none;
     }
@@ -264,7 +372,7 @@
 
     .prize-photo {
       width: 100%;
-      max-height: 68%;
+      max-height: 66%;
       object-fit: contain;
       border-radius: 12px;
       margin-bottom: 12px;
@@ -274,7 +382,7 @@
     .prize-title {
       font-size: 1.3rem;
       font-weight: 800;
-      color: var(--primary-dark);
+      color: var(--xmas-red-dark);
       margin: 0 0 4px;
     }
 
@@ -297,7 +405,7 @@
       display: inline-block;
       margin-top: 12px;
       padding: 5px 14px;
-      border: 2px solid var(--gold);
+      border: 2px solid var(--xmas-gold);
       color: #B58E1B;
       border-radius: 8px;
       font-size: 0.82rem;
@@ -318,19 +426,21 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       margin-bottom: 6px;
     }
 
     .history-title {
       font-weight: 700;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
     }
 
     .status-pill {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       padding: 3px 10px;
       border-radius: 999px;
       font-weight: 600;
+      white-space: nowrap;
     }
 
     .status-unscratched {
@@ -343,6 +453,11 @@
       color: #155724;
     }
 
+    .status-expired {
+      background: #ECECEC;
+      color: #666666;
+    }
+
     .history-meta {
       font-size: 0.8rem;
       color: var(--text-sub);
@@ -353,68 +468,116 @@
       padding: 40px 20px;
       color: var(--text-sub);
     }
+
+    /* 品牌頁尾 */
+    footer.brand-footer {
+      margin-top: auto;
+      padding-top: 22px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    footer.brand-footer a {
+      color: var(--xmas-red-dark);
+      font-weight: 700;
+      text-decoration: none;
+      border-bottom: 1px dashed var(--xmas-red);
+      padding-bottom: 1px;
+    }
   </style>
 </head>
 <body>
+  <canvas id="snowCanvas"></canvas>
+  <canvas id="confettiCanvas"></canvas>
+
   <div class="app-container">
     <header>
-      <h1>✨ 專屬幸福照片刮刮樂</h1>
-      <p id="headerSubtitle">把心意藏進照片裡，傳給最在乎的人</p>
+      <div class="brand-pill">✨ 華爸的數位魔法・聖誕限定</div>
+      <h1>🎄 聖誕專屬照片刮刮樂</h1>
+      <p id="headerSubtitle">把聖誕祝福藏進刮刮漆裡，傳給最在乎的人</p>
     </header>
 
     <!-- 載入中畫面 -->
     <div id="loadingView" class="panel loading-box">
-      <p>正在準備驚喜卡片，請稍候...</p>
+      <p>正在施展聖誕魔法，請稍候...</p>
     </div>
 
     <!-- 模式 A：製作者模式（無 ?id= 參數） -->
     <div id="creatorView" class="hidden">
       <div class="tabs">
-        <button class="tab-btn active" id="tabCreate" onclick="switchTab('create')">🎨 製作刮刮樂</button>
+        <button class="tab-btn active" id="tabCreate" onclick="switchTab('create')">🎄 製作刮刮樂</button>
         <button class="tab-btn" id="tabHistory" onclick="switchTab('history')">💌 送出紀錄看板</button>
       </div>
 
       <!-- 子分頁 1：建立卡片 -->
       <div id="createSection" class="panel">
+        <div class="privacy-banner">
+          🔒 <strong>隱私保護說明</strong>：上傳的照片僅用於產生刮刮樂卡片，系統將於 <strong>7 天後自動刪除</strong>，請勿上傳敏感或私密照片；也可直接選用下方內建聖誕插圖免上傳！
+        </div>
+
         <div class="form-group">
-          <label>1. 選擇要藏在底下的驚喜照片</label>
+          <label>1. 選擇驚喜照片，或套用內建聖誕插圖</label>
           <div class="upload-box" onclick="document.getElementById('photoInput').click()">
             <img id="photoPreview" class="hidden" alt="照片預覽" />
             <div id="uploadPlaceholder">
               <div style="font-size: 1.8rem; margin-bottom: 6px;">📷</div>
-              <div class="upload-hint">點擊從手機相簿選取或拍照<br>（系統會自動壓縮，上傳更快速）</div>
+              <div class="upload-hint">點擊從手機相簿選取或拍照<br>（自動壓縮，不傳照片也能從下方選插圖）</div>
             </div>
           </div>
           <input type="file" id="photoInput" accept="image/*" class="hidden" onchange="handlePhotoSelect(event)" />
+
+          <div class="preset-label">
+            <span>或一鍵套用聖誕插圖（免上傳）：</span>
+          </div>
+          <div class="preset-grid">
+            <div class="preset-chip" data-preset="preset:tree" onclick="selectPreset('preset:tree', this)">
+              <span class="emoji">🎄</span>
+              <span class="name">暖心聖誕樹</span>
+            </div>
+            <div class="preset-chip" data-preset="preset:gift" onclick="selectPreset('preset:gift', this)">
+              <span class="emoji">🎁</span>
+              <span class="name">神秘禮物盒</span>
+            </div>
+            <div class="preset-chip" data-preset="preset:snow" onclick="selectPreset('preset:snow', this)">
+              <span class="emoji">⛄</span>
+              <span class="name">幸福雪人</span>
+            </div>
+            <div class="preset-chip" data-preset="preset:star" onclick="selectPreset('preset:star', this)">
+              <span class="emoji">⭐</span>
+              <span class="name">星願祝福券</span>
+            </div>
+          </div>
         </div>
 
         <div class="form-group">
-          <label for="prizeTitle">2. 刮開後的獎勵標題</label>
-          <input type="text" id="prizeTitle" placeholder="例如：今晚免洗碗券、肩頸按摩 15 分鐘" maxlength="30" />
+          <label for="prizeTitle">2. 刮開後的聖誕驚喜標題</label>
+          <input type="text" id="prizeTitle" placeholder="例如：聖誕大餐我請客、暖心擁抱兌換券" maxlength="30" />
         </div>
 
         <div class="form-group">
           <label for="subMessage">3. 想對對方說的一句話（選填）</label>
-          <input type="text" id="subMessage" placeholder="例如：今天辛苦了，憑此畫面隨時兌換！" maxlength="50" />
+          <input type="text" id="subMessage" placeholder="例如：Merry Christmas！今年謝謝你的照顧 ❤️" maxlength="50" />
         </div>
 
         <div class="form-group">
-          <label>4. 選擇刮刮漆塗層顏色</label>
+          <label>4. 選擇刮刮漆塗層風格</label>
           <div class="theme-options">
-            <div class="theme-chip theme-gold selected" data-theme="gold" onclick="selectTheme('gold', this)">香檳金</div>
-            <div class="theme-chip theme-pink" data-theme="pink" onclick="selectTheme('pink', this)">蜜桃粉</div>
-            <div class="theme-chip theme-mint" data-theme="mint" onclick="selectTheme('mint', this)">薄荷綠</div>
+            <div class="theme-chip theme-xmas-red selected" data-theme="xmas-red" onclick="selectTheme('xmas-red', this)">🎅 聖誕紅金</div>
+            <div class="theme-chip theme-xmas-night" data-theme="xmas-night" onclick="selectTheme('xmas-night', this)">❄️ 雪夜星空</div>
+            <div class="theme-chip theme-xmas-pine" data-theme="xmas-pine" onclick="selectTheme('xmas-pine', this)">🎄 暖心松果綠</div>
+            <div class="theme-chip theme-gold" data-theme="gold" onclick="selectTheme('gold', this)">✨ 經典香檳金</div>
           </div>
         </div>
 
         <button id="submitBtn" class="btn btn-primary" onclick="createScratchCard()">
-          ✨ 產生專屬刮刮樂
+          ✨ 施展魔法・產生聖誕刮刮樂
         </button>
 
         <!-- 建立完成後的分享區塊 -->
         <div id="shareResultBox" class="hidden" style="margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--border-soft);">
-          <p style="text-align: center; font-weight: 700; color: var(--primary-dark); margin: 0 0 12px;">
-            🎉 刮刮樂已準備好！快傳給對方吧
+          <p style="text-align: center; font-weight: 700; color: var(--xmas-red-dark); margin: 0 0 12px;">
+            🎉 聖誕刮刮樂已準備好！快傳給對方吧
           </p>
           <button class="btn btn-line" onclick="shareViaLinePicker()">
             💬 選擇 LINE 好友傳送驚喜卡片
@@ -428,8 +591,8 @@
       <!-- 子分頁 2：零額度狀態看板 -->
       <div id="historySection" class="panel hidden">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-          <span style="font-size: 0.85rem; color: var(--text-sub);">即時查看對方是否已刮開</span>
-          <button onclick="loadHistory()" style="border:none; background:#FFF0F3; color:var(--primary-dark); padding:5px 10px; border-radius:8px; font-size:0.8rem; cursor:pointer;">重新整理</button>
+          <span style="font-size: 0.85rem; color: var(--text-sub);">即時查看對方是否已刮開（保存 7 天）</span>
+          <button onclick="loadHistory()" style="border:none; background:#FFF0F2; color:var(--xmas-red-dark); padding:5px 10px; border-radius:8px; font-size:0.8rem; cursor:pointer; font-weight:600;">重新整理</button>
         </div>
         <div id="historyList">
           <p class="loading-box" style="padding: 20px;">載入紀錄中...</p>
@@ -439,20 +602,20 @@
 
     <!-- 模式 B：接收者刮刮樂模式（網址帶 ?id= 參數） -->
     <div id="scratchView" class="panel hidden" style="text-align: center;">
-      <div id="senderBadge" class="sender-badge">🎁 來自好友的神秘刮刮樂</div>
+      <div id="senderBadge" class="sender-badge">🎁 來自好友的聖誕刮刮樂</div>
 
       <div class="scratch-wrapper" id="scratchWrapper">
         <div class="prize-layer">
           <img id="rewardPhoto" class="prize-photo hidden" alt="驚喜照片" />
           <h2 id="rewardTitle" class="prize-title">驚喜載入中</h2>
           <p id="rewardSub" class="prize-sub"></p>
-          <div id="revealedStamp" class="stamp-revealed hidden">✨ 已刮開・可隨時憑畫面兌換</div>
+          <div id="revealedStamp" class="stamp-revealed hidden">🎄 已刮開・Merry Christmas</div>
         </div>
         <canvas id="scratchCanvas"></canvas>
       </div>
 
       <p id="scratchTip" style="font-size: 0.85rem; color: var(--text-sub); margin: 12px 0 0;">
-        👆 用手指在上方金色塗層來回滑動刮開
+        👆 用手指在上方塗層來回滑動刮開聖誕驚喜
       </p>
 
       <div id="redeemActionBox" class="hidden" style="margin-top: 16px;">
@@ -460,26 +623,65 @@
           💬 傳送「我要兌換」給對方
         </button>
         <button class="btn btn-secondary" onclick="goToCreateMode()">
-          🎨 我也要做一張給別人
+          🎄 我也要做一張聖誕刮刮樂送朋友
         </button>
       </div>
     </div>
+
+    <footer class="brand-footer" id="brandFooter">
+      ✨ Powered by <span id="brandLinkSlot"><strong>華爸的數位魔法</strong></span>
+    </footer>
   </div>
 
   <script>
     // ==========================================
-    // 請在此填入你的 LIFF ID 與 GAS 部署網址
+    // 系統設定區（可在此修改品牌導流連結）
     // ==========================================
     const CONFIG = {
       LIFF_ID: '2012966023-6sNt2hVz',
-      GAS_API_URL: 'https://script.google.com/macros/s/AKfycbweFD4JraVW_NcLHjyN69i169ArsTHP3Mbh_D-x9GqbTxIfvqLsRmwTb9zfHZvx9AWRzQ/exec'
+      GAS_API_URL: 'https://script.google.com/macros/s/AKfycbweFD4JraVW_NcLHjyN69i169ArsTHP3Mbh_D-x9GqbTxIfvqLsRmwTb9zfHZvx9AWRzQ/exec',
+      BRAND_NAME: '華爸的數位魔法',
+      BRAND_URL: '' // 若有粉專、Threads、部落格或 LINE 官方帳號網址，貼在這裡就會自動變成可點擊連結
     };
+
+    // 內建聖誕插圖（SVG Data URI，零 Drive 空間消耗）
+    const PRESET_SVGS = {
+      'preset:tree': makePresetSvg('#1D4D3E', '#2F7A61', '🎄', 'MERRY CHRISTMAS', '願你的聖誕閃耀溫暖'),
+      'preset:gift': makePresetSvg('#9E2432', '#D94E5A', '🎁', 'SPECIAL GIFT', '一份專屬於你的聖誕驚喜'),
+      'preset:snow': makePresetSvg('#244173', '#4973B8', '⛄', 'WINTER MAGIC', '冬日裡最暖心的小祝福'),
+      'preset:star': makePresetSvg('#8C6514', '#D4AF37', '⭐', 'WISH COUPON', '憑此星願券隨時兌換')
+    };
+
+    function makePresetSvg(c1, c2, emoji, title, subtitle) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480">
+          <defs>
+            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${c1}"/>
+              <stop offset="100%" stop-color="${c2}"/>
+            </linearGradient>
+          </defs>
+          <rect width="600" height="480" rx="28" fill="url(#bg)"/>
+          <rect x="20" y="20" width="560" height="440" rx="20" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="3" stroke-dasharray="8 8"/>
+          <circle cx="95" cy="95" r="8" fill="rgba(255,255,255,0.35)"/>
+          <circle cx="515" cy="110" r="6" fill="rgba(255,255,255,0.3)"/>
+          <circle cx="120" cy="390" r="5" fill="rgba(255,255,255,0.28)"/>
+          <circle cx="490" cy="370" r="9" fill="rgba(255,255,255,0.25)"/>
+          <text x="300" y="215" font-size="128" text-anchor="middle">${emoji}</text>
+          <text x="300" y="305" font-size="26" font-weight="700" letter-spacing="4" fill="#FFF7DF" font-family="sans-serif" text-anchor="middle">${title}</text>
+          <text x="300" y="355" font-size="22" fill="rgba(255,255,255,0.9)" font-family="sans-serif" text-anchor="middle">${subtitle}</text>
+          <text x="300" y="425" font-size="16" fill="rgba(255,255,255,0.65)" font-family="sans-serif" text-anchor="middle">✨ 華爸的數位魔法・聖誕限定 ✨</text>
+        </svg>
+      `.trim();
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
 
     const state = {
       userId: 'guest_' + Math.random().toString(36).substring(2, 9),
       displayName: '神秘好友',
-      selectedTheme: 'gold',
+      selectedTheme: 'xmas-red',
       compressedBase64: '',
+      selectedPreset: '',
       createdCardId: '',
       currentCard: null,
       isRevealed: false,
@@ -488,10 +690,12 @@
 
     // 初始化進入點
     window.addEventListener('DOMContentLoaded', async () => {
+      initSnowfall();
+      initBrandFooter();
+
       const urlParams = new URLSearchParams(window.location.search);
       const cardId = urlParams.get('id');
 
-      // 初始化 LIFF（若尚未填入真實 LIFF_ID 則自動進入本機測試相容模式）
       if (CONFIG.LIFF_ID && !CONFIG.LIFF_ID.includes('請填入')) {
         try {
           await liff.init({ liffId: CONFIG.LIFF_ID });
@@ -515,13 +719,61 @@
       }
     });
 
+    function initBrandFooter() {
+      const slot = document.getElementById('brandLinkSlot');
+      if (CONFIG.BRAND_URL && CONFIG.BRAND_URL.startsWith('http')) {
+        slot.innerHTML = `<a href="${escapeHtml(CONFIG.BRAND_URL)}" target="_blank" rel="noopener">${escapeHtml(CONFIG.BRAND_NAME)}</a>`;
+      } else {
+        slot.innerHTML = `<strong>${escapeHtml(CONFIG.BRAND_NAME)}</strong>`;
+      }
+    }
+
+    // 輕量背景飄雪特效
+    function initSnowfall() {
+      const canvas = document.getElementById('snowCanvas');
+      const ctx = canvas.getContext('2d');
+      let w = canvas.width = window.innerWidth;
+      let h = canvas.height = window.innerHeight;
+
+      window.addEventListener('resize', () => {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      });
+
+      const flakes = Array.from({ length: 26 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 1.5 + Math.random() * 2.5,
+        speedY: 0.4 + Math.random() * 0.8,
+        drift: (Math.random() - 0.5) * 0.4,
+        alpha: 0.25 + Math.random() * 0.4
+      }));
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        flakes.forEach(f => {
+          ctx.beginPath();
+          ctx.fillStyle = `rgba(210, 185, 190, ${f.alpha})`;
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+          f.y += f.speedY;
+          f.x += f.drift;
+          if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+          if (f.x > w) f.x = 0;
+          if (f.x < 0) f.x = w;
+        });
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
     // ==========================================
     // 模式 A：製作者模式
     // ==========================================
     function initCreatorMode() {
       document.getElementById('loadingView').classList.add('hidden');
       document.getElementById('creatorView').classList.remove('hidden');
-      document.getElementById('headerSubtitle').textContent = `嗨 ${state.displayName}，製作一張專屬刮刮樂吧！`;
+      document.getElementById('headerSubtitle').textContent = `嗨 ${state.displayName}，做一張聖誕刮刮樂送給朋友吧！`;
     }
 
     function switchTab(tab) {
@@ -542,7 +794,21 @@
       el.classList.add('selected');
     }
 
-    // 前端 Canvas 圖片壓縮（縮至長邊 1080px，JPEG 0.8 品質）
+    function selectPreset(presetKey, el) {
+      state.selectedPreset = presetKey;
+      state.compressedBase64 = '';
+      document.getElementById('photoInput').value = '';
+
+      document.querySelectorAll('.preset-chip').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+
+      const preview = document.getElementById('photoPreview');
+      preview.src = PRESET_SVGS[presetKey];
+      preview.classList.remove('hidden');
+      document.getElementById('uploadPlaceholder').classList.add('hidden');
+    }
+
+    // 前端 Canvas 圖片壓縮（自動控制大小不超過後端 350KB 限制）
     function handlePhotoSelect(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -551,7 +817,7 @@
       reader.onload = function (e) {
         const img = new Image();
         img.onload = function () {
-          const maxDim = 1080;
+          const maxDim = 960;
           let width = img.width;
           let height = img.height;
 
@@ -571,7 +837,14 @@
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, width, height);
 
-          state.compressedBase64 = canvas.toDataURL('image/jpeg', 0.8);
+          let dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          if (dataUrl.length > 440000) {
+            dataUrl = canvas.toDataURL('image/jpeg', 0.6);
+          }
+
+          state.compressedBase64 = dataUrl;
+          state.selectedPreset = '';
+          document.querySelectorAll('.preset-chip').forEach(c => c.classList.remove('selected'));
 
           const preview = document.getElementById('photoPreview');
           preview.src = state.compressedBase64;
@@ -588,14 +861,14 @@
       const prizeTitle = document.getElementById('prizeTitle').value.trim();
       const subMessage = document.getElementById('subMessage').value.trim();
 
-      if (!state.compressedBase64 && !prizeTitle) {
-        alert('請至少選擇一張照片，或輸入獎勵標題喔！');
+      if (!state.compressedBase64 && !state.selectedPreset && !prizeTitle) {
+        alert('請選擇一張照片、套用聖誕插圖，或輸入驚喜標題喔！');
         return;
       }
 
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
-      btn.textContent = '⏳ 正在封裝驚喜卡片...';
+      btn.textContent = '⏳ 正在封裝聖誕魔法卡片...';
 
       try {
         const res = await fetch(CONFIG.GAS_API_URL, {
@@ -605,10 +878,11 @@
             action: 'create',
             creatorId: state.userId,
             creatorName: state.displayName,
-            prizeTitle: prizeTitle || '專屬神秘驚喜',
+            prizeTitle: prizeTitle || '聖誕專屬神秘驚喜',
             subMessage: subMessage,
             coverTheme: state.selectedTheme,
-            imageBase64: state.compressedBase64
+            imageBase64: state.compressedBase64,
+            presetImage: state.selectedPreset
           })
         });
 
@@ -617,10 +891,10 @@
 
         state.createdCardId = data.cardId;
         document.getElementById('shareResultBox').classList.remove('hidden');
-        btn.textContent = '✅ 已產生！可再次修改重新產生';
+        btn.textContent = '✅ 已產生！可修改內容再做一張';
       } catch (err) {
         alert('建立時發生錯誤：' + err.message);
-        btn.textContent = '✨ 產生專屬刮刮樂';
+        btn.textContent = '✨ 施展魔法・產生聖誕刮刮樂';
       } finally {
         btn.disabled = false;
       }
@@ -634,7 +908,7 @@
       return `${base}?id=${cardId}`;
     }
 
-    // 呼叫 LINE 好友選擇器發送 Flex Message（不消耗官方帳號推播額度）
+    // 呼叫 LINE 好友選擇器發送聖誕 Flex Message（零 Push 額度）
     async function shareViaLinePicker() {
       if (!state.createdCardId) return;
       const shareUrl = getShareUrl(state.createdCardId);
@@ -644,28 +918,28 @@
           const res = await liff.shareTargetPicker([
             {
               type: 'flex',
-              altText: `🎁 ${state.displayName} 送你一張專屬刮刮樂！`,
+              altText: `🎄 ${state.displayName} 送你一張聖誕專屬刮刮樂！`,
               contents: {
                 type: 'bubble',
                 hero: {
                   type: 'box',
                   layout: 'vertical',
-                  backgroundColor: '#FFF0F3',
+                  backgroundColor: '#A62B39',
                   paddingAll: '24px',
                   contents: [
                     {
                       type: 'text',
-                      text: '🎁 專屬神秘刮刮樂',
+                      text: '🎄 聖誕專屬神秘刮刮樂',
                       weight: 'bold',
                       size: 'xl',
-                      color: '#D16077',
+                      color: '#FFF8E7',
                       align: 'center'
                     },
                     {
                       type: 'text',
-                      text: `${state.displayName} 偷偷藏了一個驚喜給你`,
+                      text: `${state.displayName} 偷偷藏了一個聖誕驚喜給你 ✨`,
                       size: 'sm',
-                      color: '#8C7B78',
+                      color: '#FDE4E7',
                       align: 'center',
                       margin: 'md',
                       wrap: true
@@ -675,16 +949,25 @@
                 footer: {
                   type: 'box',
                   layout: 'vertical',
+                  spacing: 'sm',
                   contents: [
                     {
                       type: 'button',
                       style: 'primary',
-                      color: '#E87A90',
+                      color: '#2E6F56',
                       action: {
                         type: 'uri',
-                        label: '✨ 立即用手指刮開',
+                        label: '✨ 立即用手指刮開驚喜',
                         uri: shareUrl
                       }
+                    },
+                    {
+                      type: 'text',
+                      text: `✨ ${CONFIG.BRAND_NAME}・聖誕限定`,
+                      size: 'xxs',
+                      color: '#999999',
+                      align: 'center',
+                      margin: 'sm'
                     }
                   ]
                 }
@@ -692,7 +975,7 @@
             }
           ]);
           if (res) {
-            alert('驚喜卡片已成功送出！你可以到「送出紀錄看板」查看對方是否刮開。');
+            alert('聖誕驚喜卡片已送出！你可以到「送出紀錄看板」查看對方是否刮開。');
           }
         } catch (err) {
           console.error(err);
@@ -707,7 +990,7 @@
       if (!state.createdCardId) return;
       const url = getShareUrl(state.createdCardId);
       navigator.clipboard.writeText(url).then(() => {
-        alert('已複製刮刮樂專屬連結！直接貼到 LINE 傳給對方即可：\n' + url);
+        alert('已複製聖誕刮刮樂專屬連結！直接貼到 LINE 傳給對方即可：\n' + url);
       });
     }
 
@@ -727,10 +1010,12 @@
         }
 
         container.innerHTML = data.list.map(item => {
-          const isDone = item.status === 'scratched';
-          const statusHtml = isDone
-            ? `<span class="status-pill status-scratched">已刮開 (${item.scratchedAt})</span>`
-            : `<span class="status-pill status-unscratched">尚未刮開</span>`;
+          let statusHtml = '<span class="status-pill status-unscratched">尚未刮開</span>';
+          if (item.status === 'scratched') {
+            statusHtml = `<span class="status-pill status-scratched">已刮開 (${escapeHtml(item.scratchedAt)})</span>`;
+          } else if (item.status === 'expired') {
+            statusHtml = '<span class="status-pill status-expired">已過期自動銷毀</span>';
+          }
 
           return `
             <div class="history-item">
@@ -738,12 +1023,12 @@
                 <span class="history-title">${escapeHtml(item.prizeTitle)}</span>
                 ${statusHtml}
               </div>
-              <div class="history-meta">建立時間：${item.createdAt}</div>
+              <div class="history-meta">建立時間：${escapeHtml(item.createdAt)}</div>
             </div>
           `;
         }).join('');
       } catch (err) {
-        container.innerHTML = `<p class="loading-box">讀取失敗：${err.message}</p>`;
+        container.innerHTML = `<p class="loading-box">讀取失敗：${escapeHtml(err.message)}</p>`;
       }
     }
 
@@ -764,26 +1049,29 @@
         document.getElementById('loadingView').classList.add('hidden');
         document.getElementById('scratchView').classList.remove('hidden');
 
-        document.getElementById('senderBadge').textContent = `🎁 來自「${data.card.creatorName}」的專屬驚喜`;
+        document.getElementById('senderBadge').textContent = `🎄 來自「${data.card.creatorName}」的聖誕驚喜`;
         document.getElementById('rewardTitle').textContent = data.card.prizeTitle;
         document.getElementById('rewardSub').textContent = data.card.subMessage || '';
 
         if (data.card.imageUrl) {
           const imgEl = document.getElementById('rewardPhoto');
-          imgEl.src = data.card.imageUrl;
-          // 若 lh3 載入失敗，自動切換備用縮圖網址
-          imgEl.onerror = function () {
-            if (data.card.fileId && !this.dataset.retried) {
-              this.dataset.retried = '1';
-              this.src = `https://drive.google.com/thumbnail?id=${data.card.fileId}&sz=w1000`;
-            }
-          };
+          if (PRESET_SVGS[data.card.imageUrl]) {
+            imgEl.src = PRESET_SVGS[data.card.imageUrl];
+          } else {
+            imgEl.src = data.card.imageUrl;
+            imgEl.onerror = function () {
+              if (data.card.fileId && !this.dataset.retried) {
+                this.dataset.retried = '1';
+                this.src = `https://drive.google.com/thumbnail?id=${data.card.fileId}&sz=w1000`;
+              }
+            };
+          }
           imgEl.classList.remove('hidden');
         }
 
         setupScratchCanvas(data.card.coverTheme);
       } catch (err) {
-        document.getElementById('loadingView').innerHTML = `<p>😢 ${err.message}</p>`;
+        document.getElementById('loadingView').innerHTML = `<p>😢 ${escapeHtml(err.message)}</p><button class="btn btn-secondary" onclick="goToCreateMode()" style="margin-top:16px;">🎄 我也要做一張聖誕刮刮樂</button>`;
       }
     }
 
@@ -798,9 +1086,21 @@
       canvas.height = rect.height * dpr;
       ctx.scale(dpr, dpr);
 
-      // 繪製漸層塗層
+      // 繪製漸層塗層（支援聖誕主題與舊主題相容）
       const grad = ctx.createLinearGradient(0, 0, rect.width, rect.height);
-      if (theme === 'pink') {
+      if (theme === 'xmas-red') {
+        grad.addColorStop(0, '#DC5260');
+        grad.addColorStop(0.5, '#BA303F');
+        grad.addColorStop(1, '#8F1D2A');
+      } else if (theme === 'xmas-night') {
+        grad.addColorStop(0, '#4468B0');
+        grad.addColorStop(0.5, '#2A437A');
+        grad.addColorStop(1, '#18284B');
+      } else if (theme === 'xmas-pine') {
+        grad.addColorStop(0, '#459676');
+        grad.addColorStop(0.5, '#2C6E54');
+        grad.addColorStop(1, '#1B4D39');
+      } else if (theme === 'pink') {
         grad.addColorStop(0, '#FADADD');
         grad.addColorStop(0.5, '#F29CB0');
         grad.addColorStop(1, '#E87A90');
@@ -817,22 +1117,22 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, rect.width, rect.height);
 
-      // 裝飾圓點紋理
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-      for (let x = 20; x < rect.width; x += 36) {
-        for (let y = 20; y < rect.height; y += 36) {
+      // 裝飾雪花星點紋理
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      for (let x = 22; x < rect.width; x += 38) {
+        for (let y = 22; y < rect.height; y += 38) {
           ctx.beginPath();
-          ctx.arc(x, y, 3, 0, Math.PI * 2);
+          ctx.arc(x, y, 2.6, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
       // 塗層中央提示字
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.fillStyle = 'rgba(255, 250, 240, 0.95)';
       ctx.font = 'bold 20px -apple-system, BlinkMacSystemFont, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('✨ 用手指刮開驚喜 ✨', rect.width / 2, rect.height / 2);
+      ctx.fillText('🎄 用手指刮開聖誕驚喜 ✨', rect.width / 2, rect.height / 2);
 
       let isDrawing = false;
 
@@ -868,7 +1168,7 @@
     function checkScratchProgress(canvas, ctx) {
       const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
       let transparentPixels = 0;
-      const step = 16; // 每 4 個像素取樣 1 次提升效能
+      const step = 16;
       for (let i = 3; i < imgData.length; i += step) {
         if (imgData[i] < 128) transparentPixels++;
       }
@@ -887,10 +1187,11 @@
       setTimeout(() => canvas.classList.add('hidden'), 600);
 
       document.getElementById('revealedStamp').classList.remove('hidden');
-      document.getElementById('scratchTip').textContent = '🎉 恭喜刮開專屬驚喜！';
+      document.getElementById('scratchTip').textContent = '🎉 恭喜刮開聖誕驚喜！Merry Christmas！';
       document.getElementById('redeemActionBox').classList.remove('hidden');
 
-      playGentleChime();
+      playJingleBells();
+      launchConfetti();
 
       // 背景回報狀態給 GAS（不阻塞畫面，且零 Push 額度）
       if (state.currentCard && state.currentCard.cardId) {
@@ -905,31 +1206,93 @@
       }
     }
 
-    // 柔和風鈴和弦音效
-    function playGentleChime() {
+    // 輕快音樂盒版《Jingle Bells》短旋律
+    function playJingleBells() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         const ctx = new AudioCtx();
-        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
-        notes.forEach((freq, idx) => {
+        const melody = [
+          [659.25, 0.00, 0.16], // E5
+          [659.25, 0.18, 0.16], // E5
+          [659.25, 0.36, 0.32], // E5
+          [659.25, 0.72, 0.16], // E5
+          [659.25, 0.90, 0.16], // E5
+          [659.25, 1.08, 0.32], // E5
+          [659.25, 1.44, 0.16], // E5
+          [783.99, 1.62, 0.16], // G5
+          [523.25, 1.80, 0.20], // C5
+          [587.33, 2.02, 0.14], // D5
+          [659.25, 2.18, 0.55]  // E5
+        ];
+
+        melody.forEach(([freq, start, dur]) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
-          osc.type = 'sine';
+          osc.type = 'triangle';
           osc.frequency.value = freq;
-          gain.gain.setValueAtTime(0.08, ctx.currentTime + idx * 0.12);
-          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.12 + 0.8);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime + start);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + dur);
           osc.connect(gain);
           gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + idx * 0.12);
-          osc.stop(ctx.currentTime + idx * 0.12 + 0.85);
+          osc.start(ctx.currentTime + start);
+          osc.stop(ctx.currentTime + start + dur + 0.05);
         });
       } catch (e) {}
     }
 
+    // 刮開瞬間聖誕彩帶撒落特效
+    function launchConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#D94E5A', '#2E6F56', '#D4AF37', '#FFF0B3', '#FFFFFF'];
+      const particles = Array.from({ length: 75 }, () => ({
+        x: canvas.width * (0.2 + Math.random() * 0.6),
+        y: canvas.height * 0.35,
+        vx: (Math.random() - 0.5) * 9,
+        vy: -5 - Math.random() * 8,
+        size: 5 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360,
+        vRot: (Math.random() - 0.5) * 12,
+        life: 1
+      }));
+
+      function frame() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        particles.forEach(p => {
+          if (p.life <= 0) return;
+          alive = true;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.28;
+          p.rot += p.vRot;
+          p.life -= 0.014;
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        });
+        if (alive) {
+          requestAnimationFrame(frame);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      frame();
+    }
+
     // 接收者點擊兌換（使用本人帳號發話，零 Bot 額度消耗）
     async function sendRedeemMessage() {
-      const title = state.currentCard ? state.currentCard.prizeTitle : '專屬驚喜';
-      const msgText = `🎉 我剛剛刮開你送的刮刮樂，抽中「${title}」啦！我要來兌換囉～ ❤️`;
+      const title = state.currentCard ? state.currentCard.prizeTitle : '聖誕專屬驚喜';
+      const msgText = `🎄 我剛剛刮開你送的聖誕刮刮樂，抽中「${title}」啦！Merry Christmas～ ❤️`;
 
       const ctxType = (typeof liff !== 'undefined' && liff.isInClient()) ? liff.getContext()?.type : null;
       if (ctxType && ['utou', 'group', 'room'].includes(ctxType)) {
