@@ -742,10 +742,25 @@
 
     .modal-card img {
       width: 100%;
-      max-height: 58vh;
+      max-height: 52vh;
       object-fit: contain;
       border-radius: 12px;
       border: 1px solid rgba(252, 232, 166, 0.4);
+      margin-bottom: 12px;
+      -webkit-touch-callout: default !important;
+      -webkit-user-select: auto !important;
+      user-select: auto !important;
+      pointer-events: auto !important;
+    }
+
+    .keepsake-tip-badge {
+      background: rgba(252, 232, 166, 0.14);
+      border: 1px solid rgba(252, 232, 166, 0.42);
+      color: var(--gold-light);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      line-height: 1.45;
       margin-bottom: 12px;
     }
 
@@ -966,11 +981,16 @@
   <div id="keepsakeModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeKeepsakeModal()">
     <div class="modal-card">
       <h3>📸 你的專屬聖誕紀念卡</h3>
-      <p id="keepsakeHint">在 LINE 內可「長按上方圖片」直接儲存到手機相簿，或點擊下方下載！</p>
+      <div id="keepsakeHint" class="keepsake-tip-badge">
+        點擊下方按鈕即可儲存，或「長按圖片」存進手機相簿！
+      </div>
       <img id="keepsakePreviewImg" alt="聖誕紀念圖" />
-      <a id="keepsakeDownloadLink" class="btn btn-primary" download="xmas-magic-card.png" style="text-decoration:none;">
-        ⬇️ 下載高清紀念圖
-      </a>
+      <button id="keepsakeSaveBtn" class="btn btn-primary" onclick="saveKeepsakeImage()">
+        ⬇️ 儲存 / 分享高清紀念圖
+      </button>
+      <button id="keepsakeExternalBtn" class="btn btn-gold-outline hidden" onclick="openInExternalBrowserForSave()">
+        🌐 用外部瀏覽器（Safari / Chrome）開啟下載
+      </button>
       <button class="btn btn-secondary" onclick="closeKeepsakeModal()">關閉預覽</button>
     </div>
   </div>
@@ -1006,7 +1026,7 @@
 
     function buildTreeSvg() {
       return svgToDataUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480">
+        <svg xmlns="http://www.w3.org/2000/svg" width="600" height="480" viewBox="0 0 600 480">
           <defs>
             <radialGradient id="sky" cx="50%" cy="35%" r="70%">
               <stop offset="0%" stop-color="#223A6B"/>
@@ -1056,7 +1076,7 @@
 
     function buildGiftSvg() {
       return svgToDataUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480">
+        <svg xmlns="http://www.w3.org/2000/svg" width="600" height="480" viewBox="0 0 600 480">
           <defs>
             <radialGradient id="velvet" cx="50%" cy="42%" r="68%">
               <stop offset="0%" stop-color="#5B1424"/>
@@ -1096,7 +1116,7 @@
 
     function buildSnowGlobeSvg() {
       return svgToDataUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480">
+        <svg xmlns="http://www.w3.org/2000/svg" width="600" height="480" viewBox="0 0 600 480">
           <defs>
             <radialGradient id="nightBg" cx="50%" cy="40%" r="70%">
               <stop offset="0%" stop-color="#1D335E"/>
@@ -1137,7 +1157,7 @@
 
     function buildWishTicketSvg() {
       return svgToDataUri(`
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480">
+        <svg xmlns="http://www.w3.org/2000/svg" width="600" height="480" viewBox="0 0 600 480">
           <defs>
             <linearGradient id="ticketBg" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stop-color="#1E1833"/>
@@ -1619,7 +1639,18 @@
           frameEl.classList.remove('hidden');
         }
 
-        setupScratchCanvas(data.card.coverTheme);
+        const urlParams = new URLSearchParams(window.location.search);
+        const autoSave = urlParams.get('save') === '1' && data.card.status === 'scratched';
+        if (autoSave) {
+          state.isRevealed = true;
+          document.getElementById('scratchCanvas').classList.add('hidden');
+          document.getElementById('revealedStamp').classList.remove('hidden');
+          document.getElementById('scratchTip').textContent = '🎉 恭喜喚醒聖誕魔法！點擊下方即可下載紀念圖';
+          document.getElementById('redeemActionBox').classList.remove('hidden');
+          setTimeout(() => openKeepsakeModal(), 250);
+        } else {
+          setupScratchCanvas(data.card.coverTheme);
+        }
       } catch (err) {
         document.getElementById('loadingView').innerHTML = `
           <span class="corner-ornament corner-tl"></span><span class="corner-ornament corner-tr"></span>
@@ -2038,7 +2069,25 @@
 
     // ==========================================
     // 一鍵合成並保存「高清聖誕紀念圖」(1080x1350)
+    // 完整相容 LINE LIFF (iOS / Android) 與外部瀏覽器
     // ==========================================
+    let currentKeepsakeDataUrl = '';
+    let currentKeepsakeBlob = null;
+
+    function isLineInAppBrowser() {
+      const inLiff = typeof liff !== 'undefined' && typeof liff.isInClient === 'function' && liff.isInClient();
+      return inLiff || /Line\//i.test(navigator.userAgent);
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      const parts = dataUrl.split(',');
+      const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/png';
+      const bin = atob(parts[1]);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return new Blob([arr], { type: mime });
+    }
+
     async function openKeepsakeModal() {
       if (!state.currentCard) return;
       const btn = document.getElementById('keepsakeBtn');
@@ -2047,17 +2096,86 @@
       btn.textContent = '✨ 正在精繪聖誕紀念卡...';
 
       try {
-        const dataUrl = await generateKeepsakeDataUrl(state.currentCard);
-        document.getElementById('keepsakePreviewImg').src = dataUrl;
-        const dl = document.getElementById('keepsakeDownloadLink');
-        dl.href = dataUrl;
-        dl.download = `xmas-magic-${state.currentCard.cardId || 'card'}.png`;
+        currentKeepsakeDataUrl = await generateKeepsakeDataUrl(state.currentCard);
+        currentKeepsakeBlob = dataUrlToBlob(currentKeepsakeDataUrl);
+
+        document.getElementById('keepsakePreviewImg').src = currentKeepsakeDataUrl;
+
+        const inLine = isLineInAppBrowser();
+        const hintEl = document.getElementById('keepsakeHint');
+        const saveBtn = document.getElementById('keepsakeSaveBtn');
+        const extBtn = document.getElementById('keepsakeExternalBtn');
+
+        if (inLine) {
+          hintEl.innerHTML = '💡 LINE 內建瀏覽器會阻擋直接下載：請點下方「分享／儲存」，或<strong>長按上方圖片</strong>選儲存，也可點「用外部瀏覽器開啟」一鍵下載！';
+          saveBtn.textContent = '📤 分享 / 儲存到手機相簿';
+          extBtn.classList.remove('hidden');
+        } else {
+          hintEl.textContent = '點擊下方按鈕即可直接下載，手機也可「長按上方圖片」儲存到相簿！';
+          saveBtn.textContent = '⬇️ 下載高清紀念圖';
+          extBtn.classList.add('hidden');
+        }
+
         document.getElementById('keepsakeModal').classList.remove('hidden');
       } catch (err) {
         alert('合成紀念圖時發生狀況，你也可以直接手機截圖保存喔！');
       } finally {
         btn.disabled = false;
         btn.textContent = oldText;
+      }
+    }
+
+    async function saveKeepsakeImage() {
+      if (!currentKeepsakeBlob || !currentKeepsakeDataUrl) return;
+      const fileName = `xmas-magic-${(state.currentCard && state.currentCard.cardId) || 'card'}.png`;
+
+      // 1. 優先嘗試手機原生分享面板（Web Share API Level 2，可直接選「儲存影像」或發限動）
+      try {
+        if (navigator.share && navigator.canShare) {
+          const file = new File([currentKeepsakeBlob], fileName, { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: '🎄 聖誕魔法紀念卡',
+              text: `${CONFIG.BRAND_NAME}・聖誕限定`
+            });
+            return;
+          }
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return; // 使用者自行取消分享
+      }
+
+      // 2. 若在 LINE 內建瀏覽器且系統不支援原生檔案分享，明確引導長按或改用外部瀏覽器
+      if (isLineInAppBrowser()) {
+        alert('因 LINE 內建瀏覽器限制直接下載檔案：\n\n✅ 方法一：直接「長按上方紀念卡圖片」→ 選「儲存圖片」\n✅ 方法二：點擊「用外部瀏覽器開啟下載」，即可一鍵下載！');
+        return;
+      }
+
+      // 3. 一般桌面與手機瀏覽器（Safari / Chrome）：使用 Blob URL 下載（比 data: URL 穩定）
+      try {
+        const blobUrl = URL.createObjectURL(currentKeepsakeBlob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+      } catch (err) {
+        window.open(currentKeepsakeDataUrl, '_blank');
+      }
+    }
+
+    function openInExternalBrowserForSave() {
+      const extUrl = new URL(window.location.href);
+      extUrl.searchParams.set('save', '1');
+      const targetUrl = extUrl.toString();
+
+      if (typeof liff !== 'undefined' && liff.isInClient()) {
+        liff.openWindow({ url: targetUrl, external: true });
+      } else {
+        window.open(targetUrl, '_blank');
       }
     }
 
@@ -2068,7 +2186,10 @@
     function loadCorsImage(url) {
       return new Promise((resolve, reject) => {
         const img = new Image();
-        img.crossOrigin = 'anonymous';
+        // data: URI 不應設 crossOrigin，避免部分 iOS WebKit 載入異常
+        if (/^https?:\/\//i.test(url)) {
+          img.crossOrigin = 'anonymous';
+        }
         img.onload = () => resolve(img);
         img.onerror = reject;
         img.src = url;
@@ -2172,9 +2293,11 @@
 
       if (loadedImg) {
         const boxX = 120, boxY = 236, boxW = 840, boxH = 620;
-        const scale = Math.min(boxW / loadedImg.width, boxH / loadedImg.height);
-        const drawW = loadedImg.width * scale;
-        const drawH = loadedImg.height * scale;
+        const imgW = loadedImg.naturalWidth || loadedImg.width || 600;
+        const imgH = loadedImg.naturalHeight || loadedImg.height || 480;
+        const scale = Math.min(boxW / imgW, boxH / imgH);
+        const drawW = imgW * scale;
+        const drawH = imgH * scale;
         const dx = boxX + (boxW - drawW) / 2;
         const dy = boxY + (boxH - drawH) / 2;
 
