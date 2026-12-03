@@ -760,15 +760,48 @@
     }
 
     footer.brand-footer strong,
-    footer.brand-footer a {
+    footer.brand-footer a.brand-title-link {
       color: var(--gold-light);
       font-weight: 700;
       text-decoration: none;
     }
 
-    footer.brand-footer a {
+    footer.brand-footer a.brand-title-link {
       border-bottom: 1px dashed var(--gold-mid);
       padding-bottom: 1px;
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .footer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid rgba(224, 184, 90, 0.38);
+      background: rgba(224, 184, 90, 0.12);
+      color: var(--gold-light);
+      transition: transform 0.15s, background 0.15s;
+    }
+
+    .footer-pill:active {
+      transform: scale(0.96);
+    }
+
+    .footer-pill-line {
+      border-color: rgba(6, 199, 85, 0.45);
+      background: rgba(6, 199, 85, 0.14);
+      color: #8CF5B5;
     }
   </style>
 </head>
@@ -789,7 +822,7 @@
 
   <div class="app-container">
     <header>
-      <div class="brand-pill">✦ 華爸的數位魔法・聖誕限定盛宴 ✦</div>
+      <a id="headerBrandPill" class="brand-pill" href="https://huahua-tools-portal.vercel.app/" target="_blank" rel="noopener" style="text-decoration:none;">✦ 華爸的數位魔法・聖誕限定盛宴 ✦</a>
       <h1>🎄 聖誕魔法照片刮刮樂</h1>
       <p id="headerSubtitle">將祝福封入燙金塗層，親手傳遞冬夜驚喜</p>
     </header>
@@ -924,7 +957,8 @@
     </div>
 
     <footer class="brand-footer" id="brandFooter">
-      ✦ Powered by <span id="brandLinkSlot"><strong>華爸的數位魔法</strong></span> ✦
+      <div>✦ Powered by <span id="brandLinkSlot"><strong>華爸的數位魔法</strong></span> ✦</div>
+      <div class="footer-links" id="footerLinksSlot"></div>
     </footer>
   </div>
 
@@ -949,7 +983,9 @@
       LIFF_ID: '2012966023-6sNt2hVz',
       GAS_API_URL: 'https://script.google.com/macros/s/AKfycbweFD4JraVW_NcLHjyN69i169ArsTHP3Mbh_D-x9GqbTxIfvqLsRmwTb9zfHZvx9AWRzQ/exec',
       BRAND_NAME: '華爸的數位魔法',
-      BRAND_URL: '' // 若有粉專、Threads、部落格或 LINE 官方帳號網址，貼在這裡即自動變成可點擊連結
+      BRAND_URL: 'https://huahua-tools-portal.vercel.app/',
+      LINE_OA_ID: '@386strll',
+      LINE_OA_URL: 'https://line.me/R/ti/p/@386strll'
     };
 
     // ==========================================
@@ -1177,10 +1213,22 @@
     function initBrandFooter() {
       const slot = document.getElementById('brandLinkSlot');
       if (CONFIG.BRAND_URL && CONFIG.BRAND_URL.startsWith('http')) {
-        slot.innerHTML = `<a href="${escapeHtml(CONFIG.BRAND_URL)}" target="_blank" rel="noopener">${escapeHtml(CONFIG.BRAND_NAME)}</a>`;
+        slot.innerHTML = `<a class="brand-title-link" href="${escapeHtml(CONFIG.BRAND_URL)}" target="_blank" rel="noopener">${escapeHtml(CONFIG.BRAND_NAME)}</a>`;
       } else {
         slot.innerHTML = `<strong>${escapeHtml(CONFIG.BRAND_NAME)}</strong>`;
       }
+
+      const linksSlot = document.getElementById('footerLinksSlot');
+      if (!linksSlot) return;
+      const pills = [];
+      if (CONFIG.BRAND_URL && CONFIG.BRAND_URL.startsWith('http')) {
+        pills.push(`<a class="footer-pill" href="${escapeHtml(CONFIG.BRAND_URL)}" target="_blank" rel="noopener">🪄 更多數位魔法工具</a>`);
+      }
+      if (CONFIG.LINE_OA_URL && CONFIG.LINE_OA_URL.startsWith('http')) {
+        const oaLabel = CONFIG.LINE_OA_ID ? `加入官方帳號 ${escapeHtml(CONFIG.LINE_OA_ID)}` : '加入 LINE 官方帳號';
+        pills.push(`<a class="footer-pill footer-pill-line" href="${escapeHtml(CONFIG.LINE_OA_URL)}" target="_blank" rel="noopener">💬 ${oaLabel}</a>`);
+      }
+      linksSlot.innerHTML = pills.join('');
     }
 
     function renderPresetGrid() {
@@ -1460,11 +1508,16 @@
                     },
                     {
                       type: 'text',
-                      text: `✦ ${CONFIG.BRAND_NAME}・聖誕限定 ✦`,
+                      text: `✦ ${CONFIG.BRAND_NAME}・探索更多數位魔法 ✦`,
                       size: 'xxs',
-                      color: '#B9B2C8',
+                      color: '#E0B85A',
                       align: 'center',
-                      margin: 'sm'
+                      margin: 'sm',
+                      action: {
+                        type: 'uri',
+                        label: '華爸的數位魔法',
+                        uri: CONFIG.BRAND_URL || shareUrl
+                      }
                     }
                   ]
                 }
@@ -2163,13 +2216,19 @@
       ctx.strokeStyle = 'rgba(224, 184, 90, 0.35)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(260, 1190);
-      ctx.lineTo(W - 260, 1190);
+      ctx.moveTo(260, 1176);
+      ctx.lineTo(W - 260, 1176);
       ctx.stroke();
 
       ctx.fillStyle = '#E0B85A';
       ctx.font = '700 28px "Noto Serif TC", sans-serif';
-      ctx.fillText(`✦ ${CONFIG.BRAND_NAME}・聖誕限定企劃 ✦`, W / 2, 1246);
+      ctx.fillText(`✦ ${CONFIG.BRAND_NAME}・聖誕限定企劃 ✦`, W / 2, 1228);
+
+      if (CONFIG.LINE_OA_ID) {
+        ctx.fillStyle = '#B9B2C8';
+        ctx.font = '500 22px -apple-system, sans-serif';
+        ctx.fillText(`LINE 官方帳號：${CONFIG.LINE_OA_ID}`, W / 2, 1272);
+      }
 
       return c.toDataURL('image/png');
     }
