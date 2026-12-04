@@ -4,8 +4,9 @@
  *
  * 【重要設定】
  * 1. 填入下方的 FOLDER_ID（專門存放刮刮樂照片的資料夾，資料夾本身維持不公開即可）
- * 2. 建議在 Apps Script 左側「觸發條件」新增每日排程，執行函式選 `cleanupExpiredCards`，
- *    即可每 7 天自動清理過期照片，保護空間與隱私。
+ * 2. 開啟永久刪除權限：在 Apps Script 左側「服務」點「+」→ 選擇「Drive API」→ 新增
+ * 3. 在 Apps Script 左側「觸發條件」新增排程，執行函式選 `cleanupExpiredCards`，
+ *    建議設為「每 6 小時」或「每日」執行一次，即可自動永久刪除滿 24 小時的照片，完全不佔垃圾桶空間。
  */
 
 const FOLDER_ID = '請填入你的_GOOGLE_DRIVE_資料夾_ID';
@@ -17,10 +18,10 @@ const HEADERS = [
 ];
 
 // ===== 單帳號共用安全護欄設定 =====
-const EXPIRE_DAYS = 7;                  // 卡片與照片保存天數（超過由排程自動刪除）
+const EXPIRE_HOURS = 24;                // 卡片與照片保存小時數（滿 24 小時自動永久刪除）
 const MAX_IMAGE_BASE64_LENGTH = 480000; // 單張圖片 Base64 上限（約 350KB）
 const DAILY_USER_LIMIT = 10;            // 單一使用者每日建立上限
-const DAILY_GLOBAL_LIMIT = 200;         // 全站每日總建立上限（防灌爆雲端空間）
+const DAILY_GLOBAL_LIMIT = 500;         // 全站每日總建立上限（約 75MB/日，24 小時後即清空）
 
 const ALLOWED_THEMES = ['xmas-red', 'xmas-night', 'xmas-pine', 'gold', 'pink', 'mint'];
 const ALLOWED_PRESETS = ['preset:tree', 'preset:gift', 'preset:snow', 'preset:star'];
@@ -60,7 +61,7 @@ function doGet(e) {
           if (String(rows[i][8]) === 'expired') {
             return jsonResponse_({
               ok: false,
-              error: `這張聖誕刮刮樂已超過 ${EXPIRE_DAYS} 天保存期限並自動銷毀囉 🎄`
+              error: `這張聖誕刮刮樂已超過 ${EXPIRE_HOURS} 小時保存期限並自動永久銷毀囉 🎄`
             });
           }
           // 接收者端最小化回傳：不回傳 creatorId（LINE userId）
@@ -217,19 +218,31 @@ function doPost(e) {
 }
 
 /**
- * 每日自動清理排程：刪除超過 EXPIRE_DAYS 天的暫存照片並標記為 expired
- * 請於 Apps Script 左側「觸發條件」設定每日執行一次此函式。
+ * 自動清理排程：永久刪除超過 EXPIRE_HOURS（24 小時）的暫存照片並標記為 expired
+ * - 啟用 Apps Script 左側「服務 → Drive API」後會直接永久刪除（不進入垃圾桶、立即釋放空間）
+ * - 若尚未啟用 Drive API，會自動退回移至垃圾桶，避免報錯中斷
+ * - 建議在「觸發條件」設為每 6 小時（或每日）自動執行一次
  */
 function cleanupExpiredCards() {
   const lock = LockService.getScriptLock();
+  const startMs = Date.now();
+  const MAX_RUN_MS = 270000; // 4.5 分鐘安全停損，防止大量清理觸發 GAS 6 分鐘超時
+
   try {
     lock.waitLock(15000);
     const sheet = getSheet_();
     const rows = sheet.getDataRange().getValues();
-    const cutoffMs = Date.now() - EXPIRE_DAYS * 24 * 60 * 60 * 1000;
+    const cutoffMs = Date.now() - EXPIRE_HOURS * 60 * 60 * 1000;
+    const hasDriveAdvanced = (typeof Drive !== 'undefined' && Drive.Files && typeof Drive.Files.remove === 'function');
     let cleanedCount = 0;
+    let permanentlyDeleted = 0;
 
     for (let i = 1; i < rows.length; i++) {
+      if (Date.now() - startMs > MAX_RUN_MS) {
+        Logger.log('達到單次安全執行時間上限，剩餘項目將於下次排程接續清理。');
+        break;
+      }
+
       const status = String(rows[i][8] || '');
       if (status === 'expired') continue;
 
@@ -240,22 +253,29 @@ function cleanupExpiredCards() {
       if (fileId) {
         try {
           const file = DriveApp.getFileById(fileId);
-          // 雙重安全檢查：確認該檔案確實位於本專案專屬資料夾內才移至垃圾桶
+          // 雙重安全檢查：確認該檔案確實位於本專案專屬資料夾內才執行刪除
           if (isFileInFolder_(file, FOLDER_ID)) {
-            file.setTrashed(true);
+            if (hasDriveAdvanced) {
+              Drive.Files.remove(fileId);
+              permanentlyDeleted++;
+            } else {
+              file.setTrashed(true);
+            }
           }
         } catch (fileErr) {
           Logger.log('略過無法刪除的檔案 ' + fileId + ': ' + fileErr.message);
         }
       }
 
-      sheet.getRange(i + 1, 7).setValue('');        // 清空 imageUrl
-      sheet.getRange(i + 1, 8).setValue('');        // 清空 fileId
-      sheet.getRange(i + 1, 9).setValue('expired'); // 標記已過期
+      // 一次寫入 imageUrl、fileId、status 三欄，速度提升 3 倍
+      sheet.getRange(i + 1, 7, 1, 3).setValues([['', '', 'expired']]);
       cleanedCount++;
     }
 
-    Logger.log('cleanupExpiredCards 完成，共清理 ' + cleanedCount + ' 筆過期卡片。');
+    Logger.log(
+      'cleanupExpiredCards 完成：共清理 ' + cleanedCount + ' 筆過期卡片（永久刪除照片：' +
+      permanentlyDeleted + ' 張；Drive API 狀態：' + (hasDriveAdvanced ? '已啟用' : '未啟用，暫改丟垃圾桶') + '）。'
+    );
   } finally {
     lock.releaseLock();
   }
@@ -283,7 +303,16 @@ function formatCellDate_(val) {
 function parseCellDate_(val) {
   if (!val) return null;
   if (val instanceof Date) return val;
-  const parsed = new Date(String(val).replace(/\//g, '-'));
+  const s = String(val).trim();
+  // 明確以台北時區 (+08:00) 解析 yyyy/MM/dd HH:mm，避免跨時區誤差
+  const m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  if (m) {
+    const pad = n => String(n).padStart(2, '0');
+    const iso = `${m[1]}-${pad(m[2])}-${pad(m[3])}T${pad(m[4] || 0)}:${pad(m[5] || 0)}:${pad(m[6] || 0)}+08:00`;
+    const d = new Date(iso);
+    if (!isNaN(d.getTime())) return d;
+  }
+  const parsed = new Date(s.replace(/\//g, '-'));
   return isNaN(parsed.getTime()) ? null : parsed;
 }
 
