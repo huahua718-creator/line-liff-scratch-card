@@ -11,10 +11,14 @@
 
 const FOLDER_ID = '請填入你的_GOOGLE_DRIVE_資料夾_ID';
 const SHEET_NAME = 'Cards';
+const STATS_SHEET_NAME = 'DailyStats';
 const HEADERS = [
   'cardId', 'creatorId', 'creatorName', 'prizeTitle',
   'subMessage', 'coverTheme', 'imageUrl', 'fileId',
   'status', 'createdAt', 'scratchedAt'
+];
+const STATS_HEADERS = [
+  '日期', '建立總張數', '不重複製作人數', '已刮開張數', '刮開率(%)', '最後更新時間'
 ];
 
 // ===== 單帳號共用安全護欄設定 =====
@@ -86,6 +90,23 @@ function doGet(e) {
         }
       }
       return jsonResponse_({ ok: true, list: list });
+    }
+
+    // 每日統計彙總 API（僅回傳去識別化數量，方便 LINE Bot 每日推播串接）
+    // 選用參數：days=7（預設近 7 天）、sync=1（同步寫入 DailyStats 工作表）
+    if (action === 'stats') {
+      const days = Math.max(1, Math.min(90, parseInt(e.parameter.days || '7', 10) || 7));
+      const summary = computeStatsFromRows_(rows, days);
+      if (String(e.parameter.sync || '') === '1') {
+        writeDailyStatsSheet_(summary.allDaily);
+      }
+      return jsonResponse_({
+        ok: true,
+        today: summary.today,
+        yesterday: summary.yesterday,
+        totalAllTime: summary.totalAllTime,
+        recentDays: summary.recentDays
+      });
     }
 
     return jsonResponse_({ ok: true, message: 'Scratch Card API is running.' });
@@ -276,9 +297,137 @@ function cleanupExpiredCards() {
       'cleanupExpiredCards 完成：共清理 ' + cleanedCount + ' 筆過期卡片（永久刪除照片：' +
       permanentlyDeleted + ' 張；Drive API 狀態：' + (hasDriveAdvanced ? '已啟用' : '未啟用，暫改丟垃圾桶') + '）。'
     );
+
+    // 每次清理完畢順便自動更新 DailyStats 每日統計工作表
+    const updatedRows = sheet.getDataRange().getValues();
+    const summary = computeStatsFromRows_(updatedRows, 30);
+    writeDailyStatsSheet_(summary.allDaily);
   } finally {
     lock.releaseLock();
   }
+}
+
+/**
+ * 手動或排程更新 DailyStats 每日統計工作表
+ */
+function updateDailyStats() {
+  const sheet = getSheet_();
+  const rows = sheet.getDataRange().getValues();
+  const summary = computeStatsFromRows_(rows, 30);
+  writeDailyStatsSheet_(summary.allDaily);
+  Logger.log('DailyStats 已更新，共彙整 ' + summary.allDaily.length + ' 天紀錄。');
+  return summary;
+}
+
+function getStatsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(STATS_SHEET_NAME);
+  if (!sheet) {
+    sheet = ss.insertSheet(STATS_SHEET_NAME);
+    sheet.appendRow(STATS_HEADERS);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function computeStatsFromRows_(rows, recentLimit) {
+  const byDate = {};
+  const allCreators = {};
+  let allTotal = 0;
+  let allScratched = 0;
+
+  for (let i = 1; i < rows.length; i++) {
+    const createdStr = formatCellDate_(rows[i][9]);
+    if (!createdStr) continue;
+    const dateKey = createdStr.substring(0, 10); // yyyy/MM/dd
+    const creatorId = String(rows[i][1] || 'guest');
+    const isScratched = (String(rows[i][8]) === 'scratched' || Boolean(formatCellDate_(rows[i][10])));
+
+    if (!byDate[dateKey]) {
+      byDate[dateKey] = {
+        date: dateKey,
+        totalCreated: 0,
+        creators: {},
+        scratchedCount: 0
+      };
+    }
+
+    byDate[dateKey].totalCreated++;
+    byDate[dateKey].creators[creatorId] = true;
+    if (isScratched) byDate[dateKey].scratchedCount++;
+
+    allTotal++;
+    allCreators[creatorId] = true;
+    if (isScratched) allScratched++;
+  }
+
+  const formatRate = (done, total) => (total > 0 ? ((done / total) * 100).toFixed(1) + '%' : '0.0%');
+
+  const sortedDates = Object.keys(byDate).sort().reverse();
+  const allDaily = sortedDates.map(d => {
+    const item = byDate[d];
+    const uniqueCreators = Object.keys(item.creators).length;
+    return {
+      date: item.date,
+      totalCreated: item.totalCreated,
+      uniqueCreators: uniqueCreators,
+      scratchedCount: item.scratchedCount,
+      scratchRate: formatRate(item.scratchedCount, item.totalCreated)
+    };
+  });
+
+  const now = new Date();
+  const todayKey = Utilities.formatDate(now, 'Asia/Taipei', 'yyyy/MM/dd');
+  const yesterdayKey = Utilities.formatDate(new Date(now.getTime() - 24 * 60 * 60 * 1000), 'Asia/Taipei', 'yyyy/MM/dd');
+
+  const emptyDay = dateKey => ({
+    date: dateKey,
+    totalCreated: 0,
+    uniqueCreators: 0,
+    scratchedCount: 0,
+    scratchRate: '0.0%'
+  });
+
+  const findDay = dateKey => {
+    for (let i = 0; i < allDaily.length; i++) {
+      if (allDaily[i].date === dateKey) return allDaily[i];
+    }
+    return emptyDay(dateKey);
+  };
+
+  return {
+    today: findDay(todayKey),
+    yesterday: findDay(yesterdayKey),
+    totalAllTime: {
+      totalCreated: allTotal,
+      uniqueCreators: Object.keys(allCreators).length,
+      scratchedCount: allScratched,
+      scratchRate: formatRate(allScratched, allTotal)
+    },
+    recentDays: allDaily.slice(0, recentLimit),
+    allDaily: allDaily
+  };
+}
+
+function writeDailyStatsSheet_(allDaily) {
+  const statsSheet = getStatsSheet_();
+  const nowStr = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy/MM/dd HH:mm');
+  const values = [STATS_HEADERS];
+
+  allDaily.forEach(item => {
+    values.push([
+      item.date,
+      item.totalCreated,
+      item.uniqueCreators,
+      item.scratchedCount,
+      item.scratchRate,
+      nowStr
+    ]);
+  });
+
+  statsSheet.clearContents();
+  statsSheet.getRange(1, 1, values.length, STATS_HEADERS.length).setValues(values);
+  statsSheet.setFrozenRows(1);
 }
 
 // 確認檔案是否屬於指定資料夾（防止誤刪帳號內其他檔案）
